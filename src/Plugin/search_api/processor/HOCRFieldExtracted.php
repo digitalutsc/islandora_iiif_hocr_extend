@@ -145,7 +145,9 @@ class HOCRFieldExtracted extends HOCRField {
 
     // Find all media entities that are hOCR media uses.
     foreach ($medias as $media) {
-      $uri = $media->field_media_use->entity->field_external_uri->uri;
+      // Media without a media use, or whose use has no URI, are not hOCR.
+      $use = $media->hasField('field_media_use') ? $media->get('field_media_use')->entity : NULL;
+      $uri = $use && $use->hasField('field_external_uri') ? $use->get('field_external_uri')->uri : NULL;
       if ($uri === 'https://discoverygarden.ca/use#hocr') {
         $hocr_media[] = $media;
       }
