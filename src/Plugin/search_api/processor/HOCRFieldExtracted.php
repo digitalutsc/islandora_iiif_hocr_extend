@@ -3,6 +3,9 @@
 namespace Drupal\islandora_iiif_hocr_extend\Plugin\search_api\processor;
 
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Session\AnonymousUserSession;
+use Drupal\file\FileInterface;
+use Drupal\media\Plugin\media\Source\File;
 use Drupal\node\NodeInterface;
 use Drupal\search_api\Item\ItemInterface;
 use Drupal\search_api\Plugin\PluginFormTrait;
@@ -117,6 +120,59 @@ class HOCRFieldExtracted extends HOCRField {
         }
       }
     }
+  }
+
+  /**
+   * Find the target file for this node.
+   *
+   * Islandora Lite objects reference their media in
+   * field_islandora_object_media; islandora_hocr's own getFile() looks for
+   * media whose field_media_of points at the node instead.
+   *
+   * @param \Drupal\node\NodeInterface $node
+   *   The node for which to find a file containing HOCR.
+   *
+   * @return \Drupal\file\FileInterface|null
+   *   The file containing HOCR, or NULL.
+   */
+  protected function getFileLite(NodeInterface $node) : ?FileInterface {
+    if (!$node->hasField('field_islandora_object_media')) {
+      return NULL;
+    }
+    $hocr_media = [];
+    // Get all media entities referenced by this node.
+    $medias = $node->get('field_islandora_object_media')->referencedEntities();
+
+    // Find all media entities that are hOCR media uses.
+    foreach ($medias as $media) {
+      $uri = $media->field_media_use->entity->field_external_uri->uri;
+      if ($uri === 'https://discoverygarden.ca/use#hocr') {
+        $hocr_media[] = $media;
+      }
+    }
+
+    $anonymous = new AnonymousUserSession();
+
+    // Go through all the hOCR files and return the first one that is
+    // accessible by anonymous users.
+    foreach ($hocr_media as $media) {
+      if (!$media) {
+        continue;
+      }
+      elseif (!$media->access('view', $anonymous, FALSE)) {
+        continue;
+      }
+      $source = $media->getSource();
+      if ($source instanceof File) {
+        $fid = $source->getSourceFieldValue($media);
+        $file = $this->entityTypeManager->getStorage('file')->load($fid);
+        if (!$file || !$file->access('view', $anonymous, FALSE)) {
+          continue;
+        }
+        return $file;
+      }
+    }
+    return NULL;
   }
 
 }
