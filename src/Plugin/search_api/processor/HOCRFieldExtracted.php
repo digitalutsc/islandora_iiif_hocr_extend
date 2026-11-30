@@ -2,6 +2,7 @@
 
 namespace Drupal\islandora_iiif_hocr_extend\Plugin\search_api\processor;
 
+use Drupal\Component\Utility\Html;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Session\AnonymousUserSession;
 use Drupal\file\FileInterface;
@@ -121,6 +122,9 @@ class HOCRFieldExtracted extends HOCRField {
           if ($content !== NULL) {
             // Strip all tags of xml.
             $cleaned = \strip_tags($content);
+
+            // Decode entities: hOCR escapes &, <, >, " and ' in the text.
+            $cleaned = Html::decodeEntities($cleaned);
 
             // Remove white space and new line after strip_tags.
             $cleaned = preg_replace('/\s+/', ' ', $cleaned);
