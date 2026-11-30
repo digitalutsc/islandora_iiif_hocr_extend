@@ -85,8 +85,20 @@ class HOCRFieldExtracted extends HOCRField {
       $data['uri']['value'] ??= $data['file']['callable']() ? $data['file']['value']->getFileUri() : NULL;
       return $data['uri']['value'];
     };
-    $data['content']['callable'] = function () use (&$data) {
-      $data['content']['value'] ??= $data['uri']['callable']() ? file_get_contents($data['uri']['value']) : NULL;
+    $data['content']['callable'] = function () use (&$data, $item) {
+      if (!isset($data['content']['value']) && $data['uri']['callable']()) {
+        // A file missing on disk (or otherwise unreadable) has no text.
+        $content = @file_get_contents($data['uri']['value']);
+        if ($content === FALSE) {
+          $this->logger->warning('Failed to read hOCR for @item in @uri.', [
+            '@item' => $item->getId(),
+            '@uri' => $data['uri']['value'],
+          ]);
+        }
+        else {
+          $data['content']['value'] = $content;
+        }
+      }
       return $data['content']['value'];
     };
 
