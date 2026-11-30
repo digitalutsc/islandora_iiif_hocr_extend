@@ -3,5 +3,8 @@
   "type": "drupal-module",
   "description": "Extends Islandora IIIF HOCR module to extract and index text version of hocr xml data.",
   "keywords": ["Drupal"],
-  "require": {}
+  "require": {
+    "discoverygarden/islandora_hocr": "^1.4",
+    "drupal/advanced_search": "^2.4"
+  }
 }
