@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
+    "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
+ <head>
+  <title></title>
+  <meta http-equiv="Content-Type" content="text/html;charset=utf-8"/>
+  <meta name='ocr-system' content='tesseract 5.3.0' />
+ </head>
+ <body>
+  <div class='ocr_page' id='page_1' title='image "page.tif"; bbox 0 0 2550 3300'>
+   <p class='ocr_par' id='par_1_1' lang='eng'>
+    <span class='ocr_line' id='line_1_1' title="bbox 100 100 2400 200">
+     <span class='ocrx_word' id='word_1_1' title='bbox 100 100 400 200; x_wconf 96'>Letters</span>
+     <span class='ocrx_word' id='word_1_2' title='bbox 420 100 600 200; x_wconf 95'>from</span>
+     <span class='ocrx_word' id='word_1_3' title='bbox 620 100 900 200; x_wconf 93'>Scar-</span>
+    </span>
+    <span class='ocr_line' id='line_1_2' title="bbox 100 220 2400 320">
+     <span class='ocrx_word' id='word_1_4' title='bbox 100 220 400 320; x_wconf 91'>borough,</span>
+     <span class='ocrx_word' id='word_1_5' title='bbox 420 220 600 320; x_wconf 97'>1923</span>
+    </span>
+   </p>
+  </div>
+ </body>
+</html>

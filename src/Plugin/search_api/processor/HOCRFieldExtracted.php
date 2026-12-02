@@ -2,7 +2,11 @@
 
 namespace Drupal\islandora_iiif_hocr_extend\Plugin\search_api\processor;
 
+use Drupal\Component\Utility\Html;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Session\AnonymousUserSession;
+use Drupal\file\FileInterface;
+use Drupal\media\Plugin\media\Source\File;
 use Drupal\node\NodeInterface;
 use Drupal\search_api\Item\ItemInterface;
 use Drupal\search_api\Plugin\PluginFormTrait;
@@ -82,8 +86,20 @@ class HOCRFieldExtracted extends HOCRField {
       $data['uri']['value'] ??= $data['file']['callable']() ? $data['file']['value']->getFileUri() : NULL;
       return $data['uri']['value'];
     };
-    $data['content']['callable'] = function () use (&$data) {
-      $data['content']['value'] ??= $data['uri']['callable']() ? file_get_contents($data['uri']['value']) : NULL;
+    $data['content']['callable'] = function () use (&$data, $item) {
+      if (!isset($data['content']['value']) && $data['uri']['callable']()) {
+        // A file missing on disk (or otherwise unreadable) has no text.
+        $content = @file_get_contents($data['uri']['value']);
+        if ($content === FALSE) {
+          $this->logger->warning('Failed to read hOCR for @item in @uri.', [
+            '@item' => $item->getId(),
+            '@uri' => $data['uri']['value'],
+          ]);
+        }
+        else {
+          $data['content']['value'] = $content;
+        }
+      }
       return $data['content']['value'];
     };
 
@@ -107,6 +123,9 @@ class HOCRFieldExtracted extends HOCRField {
             // Strip all tags of xml.
             $cleaned = \strip_tags($content);
 
+            // Decode entities: hOCR escapes &, <, >, " and ' in the text.
+            $cleaned = Html::decodeEntities($cleaned);
+
             // Remove white space and new line after strip_tags.
             $cleaned = preg_replace('/\s+/', ' ', $cleaned);
 
@@ -117,6 +136,61 @@ class HOCRFieldExtracted extends HOCRField {
         }
       }
     }
+  }
+
+  /**
+   * Find the target file for this node.
+   *
+   * Islandora Lite objects reference their media in
+   * field_islandora_object_media; islandora_hocr's own getFile() looks for
+   * media whose field_media_of points at the node instead.
+   *
+   * @param \Drupal\node\NodeInterface $node
+   *   The node for which to find a file containing HOCR.
+   *
+   * @return \Drupal\file\FileInterface|null
+   *   The file containing HOCR, or NULL.
+   */
+  protected function getFileLite(NodeInterface $node) : ?FileInterface {
+    if (!$node->hasField('field_islandora_object_media')) {
+      return NULL;
+    }
+    $hocr_media = [];
+    // Get all media entities referenced by this node.
+    $medias = $node->get('field_islandora_object_media')->referencedEntities();
+
+    // Find all media entities that are hOCR media uses.
+    foreach ($medias as $media) {
+      // Media without a media use, or whose use has no URI, are not hOCR.
+      $use = $media->hasField('field_media_use') ? $media->get('field_media_use')->entity : NULL;
+      $uri = $use && $use->hasField('field_external_uri') ? $use->get('field_external_uri')->uri : NULL;
+      if ($uri === 'https://discoverygarden.ca/use#hocr') {
+        $hocr_media[] = $media;
+      }
+    }
+
+    $anonymous = new AnonymousUserSession();
+
+    // Go through all the hOCR files and return the first one that is
+    // accessible by anonymous users.
+    foreach ($hocr_media as $media) {
+      if (!$media) {
+        continue;
+      }
+      elseif (!$media->access('view', $anonymous, FALSE)) {
+        continue;
+      }
+      $source = $media->getSource();
+      if ($source instanceof File) {
+        $fid = $source->getSourceFieldValue($media);
+        $file = $this->entityTypeManager->getStorage('file')->load($fid);
+        if (!$file || !$file->access('view', $anonymous, FALSE)) {
+          continue;
+        }
+        return $file;
+      }
+    }
+    return NULL;
   }
 
 }
